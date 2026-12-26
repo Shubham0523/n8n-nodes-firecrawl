@@ -53,6 +53,17 @@ function splitOnCommas(text: string): string[] {
 }
 
 /**
+ * Adds https:// to a line that starts with a URL such as "example.com/a,b", so its commas are kept
+ * Only for pasted lines: in a single-line list, "example.com/a,example.com/b" is still two URLs
+ * @param line - One line of a pasted list
+ * @returns The line, with a protocol when it starts with a host and a path
+ */
+function addProtocolToUrlWithPath(line: string): string {
+	const url = normalizeUrl(line);
+	return looksLikeUrl(line) && /^https?:\/\/[^\s/?#,[\]"]+[/?#]/.test(url) ? url : line;
+}
+
+/**
  * Extracts URLs from various input formats
  * Handles: JSON arrays, newline-separated, comma-separated, space-separated, and single URLs
  * URLs without a protocol (e.g., "example.com") will have https:// prepended
@@ -82,7 +93,7 @@ export function extractUrls(val: unknown): string[] {
 
 		// Check for newlines (most common for pasted lists)
 		if (trimmed.includes('\n')) {
-			return trimmed.split('\n').flatMap(extractUrls);
+			return trimmed.split('\n').flatMap((line) => extractUrls(addProtocolToUrlWithPath(line)));
 		}
 
 		// Check for comma separation
